@@ -1,0 +1,322 @@
+{
+  "name": "ai powered email classification",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Contact us",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Email subject",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email message",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "id": "41a5a173-e790-47e8-bc03-1a2a3a73d5f5",
+      "name": "On form submission",
+      "webhookId": "bb92777f-7002-4e04-8f0b-2fda8ab1df0b"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an email classification assistant. Analyze the email and classify it into exactly one of these categories: Sales, Support, or Other.\n\nReturn the response in JSON format with a category and reason.\n\nEmail Subject:{{ $json['Email subject'] }}\n\nEmail Body:   {{ $json['Email message'] }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        224,
+        0
+      ],
+      "id": "557c3cfb-b20c-4147-b88a-087e4aa9d34c",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        160,
+        208
+      ],
+      "id": "e73840c0-27f4-4492-8b40-67a2e1bf1360",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YU4B35EG7b6cdFPk",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.categoey }}",
+                    "rightValue": "Sales",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "16823fe7-6997-46b9-b58f-a41d18fd10ac"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6b7d4c5b-aa36-42ee-9903-e94f3de35acb",
+                    "leftValue": "={{ $json.output.categoey }}",
+                    "rightValue": "Support",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ae567f1e-3dc0-44d6-8924-741074110500",
+                    "leftValue": "={{ $json.output.categoey }}",
+                    "rightValue": "Other",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        592,
+        0
+      ],
+      "id": "06845f41-c807-472a-8f47-19031dda3f89",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"categoey\": \"supprot\",\n\t\"reason\": \"regarding payment issue\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        368,
+        208
+      ],
+      "id": "58623bd3-2fb7-4d54-b84a-1bd12dd76905",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "sendTo": "jagrutinand97@gmail.com",
+        "subject": "support team needed",
+        "message": "={{ $json.output.reason }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        816,
+        0
+      ],
+      "id": "aa93eb79-429b-421b-b1ba-1cca2c1a6bc5",
+      "name": "Send a message",
+      "webhookId": "dbb48270-d584-4cac-984e-6aeb953d7b6d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Aoo8H37BEBcFx7P1",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "jagrutinand97@gmail.com",
+        "subject": "new sales query",
+        "message": "={{ $json.output.reason }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        816,
+        -128
+      ],
+      "id": "68b076a0-f3ff-4c51-9315-d7de2c76e584",
+      "name": "Send a message1",
+      "webhookId": "9be939c8-a7c9-421a-8a81-297ec1d62154",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Aoo8H37BEBcFx7P1",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "jagrutinand97@gmail.com",
+        "subject": "Other Email received",
+        "message": "={{ $('Basic LLM Chain').item.json.output.reason }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        832,
+        208
+      ],
+      "id": "c1dbcf23-49c0-4ed7-a081-e701f8ab2519",
+      "name": "Send a message2",
+      "webhookId": "3e514910-5788-4557-bc12-a5494a9580d4",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Aoo8H37BEBcFx7P1",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8a58123c-6ac7-482c-ad5f-ffcdb2d6c48b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "98f5d157c5832d0bb2bd541c2146013d721e5a10ad928f893740056f2369be7e"
+  },
+  "nodeGroups": [],
+  "id": "cjgZOSC9TLlqhTTU",
+  "tags": []
+}
